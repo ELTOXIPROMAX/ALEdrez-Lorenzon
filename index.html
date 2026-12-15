@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ajedrez Camuflaje - 300 Niveles y Skins</title>
+  <style>
+    :root {
+      --board-border: #394463;
+      --light-sq: #f0d9b5;
+      --dark-sq: #b58863;
+      --selected-sq: #76c893;
+      --last-move-sq: rgba(255, 214, 10, 0.82);
+      --move-dot: rgba(20, 120, 90, 0.65);
+      --capture-ring: rgba(230, 57, 70, 0.88);
+      --white-piece: #ffffff;
+      --white-stroke: #111318;
+      --white-shadow: rgba(0, 0, 0, 0.65);
+      --black-piece: #16181d;
+      --black-stroke: rgba(255, 255, 255, 0.28);
+      --black-shadow: rgba(255, 255, 255, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #141824;
+      color: #f4f6fb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #1f2638;
+      border: 1px solid #303a54;
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .coins-box {
+      font-weight: 800;
+      font-size: 14px;
+      color: #ffd166;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      background: #2b354f;
+      color: #e6eeff;
+      border: 1px solid #3d4b6e;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .level-jump {
+      width: 54px;
+      background: #141824;
+      color: #ffffff;
+      border: 1px solid #3d4b6e;
+      border-radius: 8px;
+      padding: 5px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .rival-card {
+      background: #1f2638;
+      border: 1px solid #303a54;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ffd166, #f78c6b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .rival-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rival-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .rival-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .level-badge {
+      background: #2e3a59;
+      color: #9ec5ff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stage-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #8fd3fe;
+      margin-bottom: 3px;
+    }
+
+    .rival-speech {
+      font-size: 12.5px;
+      color: #d8e0f0;
+      line-height: 1.3;
+    }
+
+    .board-wrapper {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 3px solid var(--board-border);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+    }
+
+    .square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 7.2vw, 42px);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .square.light {
+      background: var(--light-sq);
+    }
+
+    .square.dark {
+      background: var(--dark-sq);
+    }
+
+    .square.selected {
+      background: var(--selected-sq) !important;
+    }
+
+    .square.last-move {
+      box-shadow: inset 0 0 0 3px var(--last-move-sq);
+    }
+
+    .square.move-dot::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: var(--move-dot);
+      pointer-events: none;
+    }
+
+    .square.capture-ring {
+      box-shadow: inset 0 0 0 4px var(--capture-ring);
+    }
+
+    .piece-white {
+      color: var(--white-piece);
+      -webkit-text-stroke: 1.4px var(--white-stroke);
+      text-shadow: 0 2px 3px var(--white-shadow);
+      transition: color 0.2s ease, -webkit-text-stroke 0.2s ease;
+    }
+
+    .piece-black {
+      color: var(--black-piece);
+      -webkit-text-stroke: 0.7px var(--black-stroke);
+      text-shadow: 0 1px 2px var(--black-shadow);
+      transition: color 0.2s ease, -webkit-text-stroke 0.2s ease;
+    }
+
+    .status-bar {
+      background: #1f2638;
+      border: 1px solid #303a54;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-text {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .action-btn {
+      background: #3a86ff;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .action-btn.skin-btn {
+      background: #7b2cbf;
+    }
+
+    .action-btn.secondary {
+      background: #2d3752;
+    }
+
+    .action-btn.success {
+      background: #198754;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 11, 18, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #1d2436;
+      border: 2px solid #3b4768;
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-card.win {
+      border-color: #ffd166;
+    }
+
+    .modal-card.lose {
+      border-color: #ef476f;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0 0 6px;
+    }
+
+    .modal-card.win .modal-title {
+      color: #ffd166;
+    }
+
+    .modal-card.lose .modal-title {
+      color: #ff758f;
+    }
+
+    .modal-subtitle {
+      font-size: 13px;
+      color: #d5def2;
+      margin: 0 0 14px;
+    }
+
+    .photo-frame {
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid #ffffff;
+      background: #121622;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-fallback {
+      padding: 10px;
+      font-size: 12px;
+      color: #b7c2dc;
+      line-height: 1.35;
+    }
+
+    .reward-pill {
+      display: inline-block;
+      background: #2a334d;
+      color: #ffd166;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .skin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .skin-item {
+      background: #151b2b;
+      border: 1px solid #2d3854;
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .skin-item.equipped {
+      border-color: #38b000;
+      background: #172426;
+    }
+
+    .skin-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .skin-swatches {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .skin-name {
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .skin-desc {
+      font-size: 11.5px;
+      color: #b6c2dc;
+      line-height: 1.25;
+    }
+
+    .skin-action-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .skin-action-btn.buy {
+      background: #ffd166;
+      color: #141824;
+    }
+
+    .skin-action-btn.equip {
+      background: #3a86ff;
+      color: #ffffff;
+    }
+
+    .skin-action-btn.equipped-btn {
+      background: #2b9348;
+      color: #ffffff;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="coins-box">🪙 <span id="coinsCount">0</span></div>
+      <div class="nav-controls">
+        <button class="mini-btn" id="prevLevelBtn">◀</button>
+        <input type="number" class="level-jump" id="levelInput" min="1" max="300" value="1" />
+        <button class="mini-btn" id="goLevelBtn">Ir</button>
+        <button class="mini-btn" id="nextLevelBtn">▶</button>
+      </div>
+    </div>
+
+    <div class="rival-card">
+      <div class="avatar" id="rivalAvatar">👶</div>
+      <div class="rival-info">
+        <div class="rival-header">
+          <span class="rival-name" id="rivalName">Bebé Genio #1</span>
+          <span class="level-badge" id="levelBadge">NIVEL 1 / 300</span>
+        </div>
+        <div class="stage-label" id="stageLabel">Etapa 1: Bebés Genios</div>
+        <div class="rival-speech" id="rivalSpeech">"¡Agu! Muevo este palito y veo qué pasa..."</div>
+      </div>
+    </div>
+
+    <div class="board-wrapper">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-text" id="statusText">Tu turno (Blancas)</div>
+      <div class="btn-row">
+        <button class="action-btn skin-btn" id="skinsBtn">Camuflajes</button>
+        <button class="action-btn" id="restartBtn">Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Victoria / Derrota -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal-card" id="resultCard">
+      <h2 class="modal-title" id="resultTitle">¡VICTORIA!</h2>
+      <p class="modal-subtitle" id="resultSubtitle">¡Ganaste la partida!</p>
+
+      <div class="photo-frame">
+        <img id="resultPhoto" alt="Foto de resultado" />
+        <div class="photo-fallback" id="photoFallback" style="display: none;"></div>
+      </div>
+
+      <div class="reward-pill" id="rewardPill">+25 monedas</div>
+
+      <div class="modal-actions">
+        <button class="action-btn success" id="nextOrRetryBtn">Siguiente Nivel</button>
+        <button class="action-btn secondary" id="closeResultBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Camuflajes (Tablero + Todas las Piezas) -->
+  <div class="modal-backdrop" id="skinsModal">
+    <div class="modal-card">
+      <h2 class="modal-title" style="color: #c77dff;">Camuflajes</h2>
+      <p class="modal-subtitle">Cambia el aspecto de todo el tablero y de todas las piezas</p>
+
+      <div class="skin-list" id="skinList"></div>
+
+      <div class="modal-actions">
+        <button class="action-btn secondary" id="closeSkinsBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_LEVELS = 300;
+    const WIN_PHOTO_FILE = "mi_foto.jpg";
+    const LOSE_PHOTO_FILE = "pareja.jpg";
+
+    const GLYPHS = {
+      w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+      b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+    };
+
+    const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+
+    const CAMOUFLAGES = [
+      {
+        id: "classic",
+        name: "Clásico Madera",
+        price: 0,
+        desc: "Tablero cálido clásico y piezas tradicionales.",
+        vars: {
+          "--board-border": "#394463",
+          "--light-sq": "#f0d9b5",
+          "--dark-sq": "#b58863",
+          "--selected-sq": "#76c893",
+          "--last-move-sq": "rgba(255, 214, 10, 0.82)",
+          "--move-dot": "rgba(20, 120, 90, 0.65)",
+          "--capture-ring": "rgba(230, 57, 70, 0.88)",
+          "--white-piece": "#ffffff",
+          "--white-stroke": "#111318",
+          "--white-shadow": "rgba(0, 0, 0, 0.65)",
+          "--black-piece": "#16181d",
+          "--black-stroke": "rgba(255, 255, 255, 0.28)",
+          "--black-shadow": "rgba(255, 255, 255, 0.18)"
+        }
+      },
+      {
+        id: "forest",
+        name: "Camuflaje Bosque",
+        price: 60,
+        desc: "Tablero verde selva y piezas con tono hoja y musgo.",
+        vars: {
+          "--board-border": "#2d6a4f",
+          "--light-sq": "#d8f3dc",
+          "--dark-sq": "#40916c",
+          "--selected-sq": "#ffd166",
+          "--last-move-sq": "rgba(183, 228, 199, 0.9)",
+          "--move-dot": "rgba(27, 67, 50, 0.72)",
+          "--capture-ring": "rgba(214, 40, 40, 0.9)",
+          "--white-piece": "#f1faee",
+          "--white-stroke": "#1b4332",
+          "--white-shadow": "rgba(8, 28, 21, 0.75)",
+          "--black-piece": "#081c15",
+          "--black-stroke": "#95d5b2",
+          "--black-shadow": "rgba(149, 213, 178, 0.25)"
+        }
+      },
+      {
+        id: "desert",
+        name: "Camuflaje Desierto",
+        price: 120,
+        desc: "Dunas de arena dorada y piezas con acento terracota.",
+        vars: {
+          "--board-border": "#9c6644",
+          "--light-sq": "#faedcd",
+          "--dark-sq": "#d4a373",
+          "--selected-sq": "#90be6d",
+          "--last-move-sq": "rgba(233, 196, 106, 0.92)",
+          "--move-dot": "rgba(127, 79, 36, 0.7)",
+          "--capture-ring": "rgba(188, 71, 73, 0.9)",
+          "--white-piece": "#fffdf7",
+          "--white-stroke": "#582f0e",
+          "--white-shadow": "rgba(88, 47, 14, 0.7)",
+          "--black-piece": "#3d220c",
+          "--black-stroke": "#ddb892",
+          "--black-shadow": "rgba(221, 184, 146, 0.25)"
+        }
+      },
+      {
+        id: "arctic",
+        name: "Camuflaje Ártico",
+        price: 200,
+        desc: "Hielo azul polar y piezas de contraste glaciar.",
+        vars: {
+          "--board-border": "#4895ef",
+          "--light-sq": "#e0fbfc",
+          "--dark-sq": "#5fa8d3",
+          "--selected-sq": "#48cae4",
+          "--last-move-sq": "rgba(255, 224, 102, 0.9)",
+          "--move-dot": "rgba(3, 4, 94, 0.65)",
+          "--capture-ring": "rgba(230, 57, 70, 0.9)",
+          "--white-piece": "#ffffff",
+          "--white-stroke": "#023e8a",
+          "--white-shadow": "rgba(3, 4, 94, 0.65)",
+          "--black-piece": "#03045e",
+          "--black-stroke": "#caf0f8",
+          "--black-shadow": "rgba(202, 240, 248, 0.3)"
+        }
+      },
+      {
+        id: "neon",
+        name: "Sigilo Nocturno",
+        price: 320,
+        desc: "Tablero oscuro táctico y piezas con borde neón.",
+        vars: {
+          "--board-border": "#00f5d4",
+          "--light-sq": "#2b2d42",
+          "--dark-sq": "#161826",
+          "--selected-sq": "#3a0ca3",
+          "--last-move-sq": "rgba(0, 245, 212, 0.85)",
+          "--move-dot": "rgba(0, 245, 212, 0.75)",
+          "--capture-ring": "rgba(255, 0, 110, 0.92)",
+          "--white-piece": "#00f5d4",
+          "--white-stroke": "#090b12",
+          "--white-shadow": "rgba(0, 245, 212, 0.45)",
+          "--black-piece": "#ff9e00",
+          "--black-stroke": "#12071f",
+          "--black-shadow": "rgba(255, 158, 0, 0.35)"
+        }
+      }
+    ];
+
+    const STAGES = [
+      {
+        from: 1,
+        to: 25,
+        stageName: "Etapa 1: Bebés Genios",
+        prefix: "Bebé Genio",
+        avatar: "👶",
+        baseReward: 20,
+        stepReward: 1,
+        startLine: '"¡Agu! Muevo este palito y veo qué pasa..."',
+        moveLines: ['"¡Mira! ¡Se movió solito!"', '"¡Gugu-gaga! ¿Eso cuenta como jugada?"'],
+        captureLines: ['"¡Ñam! ¡Esa pieza parecía galleta!"', '"¡La agarré! ¡Jiijiji!"'],
+        lostLines: ['"¡Oh! ¡Se cayó mi ficha!"', '"¡Ey! ¡Esa era mía!"'],
+        checkLines: ['"¡Uy, uy! ¡Tu rey está en aprietos!"']
+      },
+      {
+        from: 26,
+        to: 70,
+        stageName: "Etapa 2: Pequeños Exploradores",
+        prefix: "Explorador",
+        avatar: "🧒",
+        baseReward: 45,
+        stepReward: 1,
+        startLine: '"¡Yo sé mover piezas! ¡Mira cómo avanzo!"',
+        moveLines: ['"¡Run-run! ¡A ver qué hace esta ficha!"', '"¡Estoy explorando el tablero!"'],
+        captureLines: ['"¡Toma! ¡Te quité una pieza!"', '"¡Jeje, esa ya es mía!"'],
+        lostLines: ['"¡No valía, estaba distraído!"', '"¡Oye! ¡Qué rápido juegas!"'],
+        checkLines: ['"¡Jaque! ¡Mira tu rey!"']
+      },
+      {
+        from: 71,
+        to: 130,
+        stageName: "Etapa 3: Recreo Táctico",
+        prefix: "Rival del Recreo",
+        avatar: "🧑",
+        baseReward: 90,
+        stepReward: 2,
+        startLine: '"En el recreo jugamos rápido... ¡atento!"',
+        moveLines: ['"Estoy buscando una buena captura..."', '"¡A ver cómo respondes a esto!"'],
+        captureLines: ['"¡Buena captura! ¡Punto para mí!"', '"¡Esa pieza estaba suelta!"'],
+        lostLines: ['"¡Ups! No vi venir esa jugada."', '"Bien hecho, pero sigo en pie."'],
+        checkLines: ['"¡Jaque! Tienes que mover o cubrir."']
+      },
+      {
+        from: 131,
+        to: 195,
+        stageName: "Etapa 4: Genios de Primaria",
+        prefix: "Genio Escolar",
+        avatar: "🤓",
+        baseReward: 210,
+        stepReward: 2,
+        startLine: '"Ya resolví el problema... ¡ahora te toca defender!"',
+        moveLines: ['"Controlando líneas y casillas..."', '"Cada jugada cuenta aquí."'],
+        captureLines: ['"¡Ventaja ganada! ¿Cómo vas a reaccionar?"', '"¡Pieza capturada!"'],
+        lostLines: ['"Buen cálculo, no lo vi claro."', '"Interesante jugada... veamos qué sigue."'],
+        checkLines: ['"¡Jaque! Revisa bien tus opciones."']
+      },
+      {
+        from: 196,
+        to: 255,
+        stageName: "Etapa 5: Jóvenes Estrategas",
+        prefix: "Estratega",
+        avatar: "😎",
+        baseReward: 340,
+        stepReward: 3,
+        startLine: '"Aquí ya no basta con mover al azar. ¡Vamos!"',
+        moveLines: ['"Preparando presión en el tablero..."', '"Veremos si sostienes la posición."'],
+        captureLines: ['"¡Golpe certero! Me llevo esa pieza."', '"¡Error de cálculo que aprovecho!"'],
+        lostLines: ['"Bien visto... no me descuido más."', '"Buen golpe, la partida sigue viva."'],
+        checkLines: ['"¡Jaque! Tu rey está bajo presión."']
+      },
+      {
+        from: 256,
+        to: 300,
+        stageName: "Etapa 6: Mentes Prodigio",
+        prefix: "Mente Prodigio",
+        avatar: "🧠",
+        baseReward: 520,
+        stepReward: 5,
+        startLine: '"Nivel prodigio activado. ¡Muéstrame de qué eres capaz!"',
+        moveLines: ['"Calculando la mejor respuesta..."', '"Cada pieza tiene un propósito."'],
+        captureLines: ['"¡Capturada! Sigo sumando ventaja."', '"¡Precisión total en esa toma!"'],
+        lostLines: ['"Excelente jugada, me obligaste a ceder."', '"Muy bien calculado... no te suelto."'],
+        checkLines: ['"¡Jaque! ¡Defiende tu rey!"']
+      }
+    ];
+
+    function buildAllLevels(total) {
+      const levels = {};
+      for (let lvl = 1; lvl <= total; lvl++) {
+        const stage = STAGES.find(s => lvl >= s.from && lvl <= s.to) || STAGES[STAGES.length - 1];
+        const progress = (lvl - 1) / (total - 1);
+        const indexInStage = lvl - stage.from + 1;
+
+        levels[lvl] = {
+          level: lvl,
+          stageName: stage.stageName,
+          name: `${stage.prefix} #${indexInStage}`,
+          badge: `NIVEL ${lvl} / ${total}`,
+          avatar: stage.avatar,
+          reward: stage.baseReward + (lvl - stage.from) * stage.stepReward,
+          captureChance: Math.min(1, 0.25 + progress * 0.75),
+          smartness: lvl <= 70 ? 0 : (lvl <= 195 ? 1 : 2),
+          startLine: stage.startLine,
+          moveLines: stage.moveLines,
+          captureLines: stage.captureLines,
+          lostLines: stage.lostLines,
+          checkLines: stage.checkLines,
+          winText: `¡${stage.prefix} #${indexInStage} te ganó esta partida!`,
+          loseText: `¡Venciste a ${stage.prefix} #${indexInStage}!`
+        };
+      }
+      return levels;
+    }
+
+    const LEVELS = buildAllLevels(TOTAL_LEVELS);
+
+    let currentLevel = Number(localStorage.getItem("ajedrez_camuflaje_level") || "1");
+    if (currentLevel < 1 || currentLevel > TOTAL_LEVELS) currentLevel = 1;
+
+    let coins = Number(localStorage.getItem("ajedrez_camuflaje_coins") || "0");
+
+    let unlockedSkins = JSON.parse(localStorage.getItem("ajedrez_camuflaje_unlocked") || '["classic"]');
+    if (!Array.isArray(unlockedSkins) || !unlockedSkins.includes("classic")) {
+      unlockedSkins = ["classic"];
+    }
+
+    let equippedSkin = localStorage.getItem("ajedrez_camuflaje_equipped") || "classic";
+    if (!unlockedSkins.includes(equippedSkin)) {
+      equippedSkin = "classic";
+    }
+
+    let state = null;
+    let aiTimeout = null;
+
+    function persistProgress() {
+      localStorage.setItem("ajedrez_camuflaje_coins", String(coins));
+      localStorage.setItem("ajedrez_camuflaje_unlocked", JSON.stringify(unlockedSkins));
+      localStorage.setItem("ajedrez_camuflaje_equipped", equippedSkin);
+      document.getElementById("coinsCount").textContent = coins;
+    }
+
+    function saveCoins(amountToAdd) {
+      coins += amountToAdd;
+      persistProgress();
+    }
+
+    function applyCamouflage(skinId) {
+      const skin = CAMOUFLAGES.find(s => s.id === skinId) || CAMOUFLAGES[0];
+      equippedSkin = skin.id;
+      const root = document.documentElement;
+      for (const [prop, val] of Object.entries(skin.vars)) {
+        root.style.setProperty(prop, val);
+      }
+      persistProgress();
+      renderSkinsList();
+    }
+
+    function buyOrEquipSkin(skinId) {
+      const skin = CAMOUFLAGES.find(s => s.id === skinId);
+      if (!skin) return;
+
+      if (unlockedSkins.includes(skinId)) {
+        applyCamouflage(skinId);
+        return;
+      }
+
+      if (coins >= skin.price) {
+        coins -= skin.price;
+        unlockedSkins.push(skinId);
+        applyCamouflage(skinId);
+      }
+    }
+
+    function renderSkinsList() {
+      const list = document.getElementById("skinList");
+      list.innerHTML = "";
+
+      CAMOUFLAGES.forEach(skin => {
+        const isUnlocked = unlockedSkins.includes(skin.id);
+        const isEquipped = equippedSkin === skin.id;
+
+        const item = document.createElement("div");
+        item.className = `skin-item ${isEquipped ? "equipped" : ""}`;
+
+        const swatches = document.createElement("div");
+        swatches.className = "skin-swatches";
+        const c1 = document.createElement("div");
+        c1.style.background = skin.vars["--light-sq"];
+        const c2 = document.createElement("div");
+        c2.style.background = skin.vars["--dark-sq"];
+        const c3 = document.createElement("div");
+        c3.style.background = skin.vars["--white-piece"];
+        const c4 = document.createElement("div");
+        c4.style.background = skin.vars["--black-piece"];
+        swatches.append(c1, c2, c3, c4);
+
+        const info = document.createElement("div");
+        info.innerHTML = `<div class="skin-name">${skin.name}</div><div class="skin-desc">${skin.desc}</div>`;
+
+        const btn = document.createElement("button");
+        btn.className = "skin-action-btn";
+
+        if (isEquipped) {
+          btn.textContent = "Equipado";
+          btn.classList.add("equipped-btn");
+          btn.disabled = true;
+        } else if (isUnlocked) {
+          btn.textContent = "Equipar";
+          btn.classList.add("equip");
+          btn.onclick = () => buyOrEquipSkin(skin.id);
+        } else {
+          btn.textContent = `🪙 ${skin.price}`;
+          btn.classList.add("buy");
+          btn.disabled = coins < skin.price;
+          btn.style.opacity = coins < skin.price ? "0.55" : "1";
+          btn.onclick = () => buyOrEquipSkin(skin.id);
+        }
+
+        const preview = document.createElement("div");
+        preview.className = "skin-preview";
+        preview.append(swatches, info);
+
+        item.append(preview, btn);
+        list.appendChild(item);
+      });
+    }
+
+    function createInitialState() {
+      const backRank = ["r", "n", "b", "q", "k", "b", "n", "r"];
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+
+      for (let c = 0; c < 8; c++) {
+        board[0][c] = { type: backRank[c], color: "b", moved: false };
+        board[1][c] = { type: "p", color: "b", moved: false };
+        board[6][c] = { type: "p", color: "w", moved: false };
+        board[7][c] = { type: backRank[c], color: "w", moved: false };
+      }
+
+      return {
+        board,
+        turn: "w",
+        selected: null,
+        legalMoves: [],
+        lastMove: null,
+        gameOver: false
+      };
+    }
+
+    function cloneBoard(board) {
+      return board.map(row => row.map(cell => (cell ? { ...cell } : null)));
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function getLevelConfig() {
+      return LEVELS[currentLevel] || LEVELS[1];
+    }
+
+    function setRivalMood(emoji, speech) {
+      document.getElementById("rivalAvatar").textContent = emoji;
+      document.getElementById("rivalSpeech").textContent = speech;
+    }
+
+    function selectLevel(lvl) {
+      const clamped = Math.max(1, Math.min(TOTAL_LEVELS, Number(lvl) || 1));
+      currentLevel = clamped;
+      localStorage.setItem("ajedrez_camuflaje_level", String(currentLevel));
+      document.getElementById("levelInput").value = String(currentLevel);
+
+      const cfg = getLevelConfig();
+      document.getElementById("rivalName").textContent = cfg.name;
+      document.getElementById("levelBadge").textContent = cfg.badge;
+      document.getElementById("stageLabel").textContent = cfg.stageName;
+      restartGame();
+    }
+
+    function findKing(board, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.color === color && p.type === "k") {
+            return { r, c };
+          }
+        }
+      }
+      return null;
+    }
+
+    function isSquareAttacked(board, targetR, targetC, attackerColor) {
+      const pawnDir = attackerColor === "w" ? -1 : 1;
+      for (const dc of [-1, 1]) {
+        const pr = targetR - pawnDir;
+        const pc = targetC + dc;
+        if (inBounds(pr, pc)) {
+          const p = board[pr][pc];
+          if (p && p.color === attackerColor && p.type === "p") return true;
+        }
+      }
+
+      const knightJumps = [
+        [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+        [1, -2], [1, 2], [2, -1], [2, 1]
+      ];
+      for (const [dr, dc] of knightJumps) {
+        const nr = targetR + dr;
+        const nc = targetC + dc;
+        if (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p && p.color === attackerColor && p.type === "n") return true;
+        }
+      }
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = targetR + dr;
+          const nc = targetC + dc;
+          if (inBounds(nr, nc)) {
+            const p = board[nr][nc];
+            if (p && p.color === attackerColor && p.type === "k") return true;
+          }
+        }
+      }
+
+      const ortho = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of ortho) {
+        let nr = targetR + dr;
+        let nc = targetC + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === attackerColor && (p.type === "r" || p.type === "q")) return true;
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      }
+
+      const diag = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+      for (const [dr, dc] of diag) {
+        let nr = targetR + dr;
+        let nc = targetC + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === attackerColor && (p.type === "b" || p.type === "q")) return true;
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      }
+
+      return false;
+    }
+
+    function isInCheck(board, color) {
+      const kingPos = findKing(board, color);
+      if (!kingPos) return false;
+      const enemy = color === "w" ? "b" : "w";
+      return isSquareAttacked(board, kingPos.r, kingPos.c, enemy);
+    }
+
+    function getPseudoMovesForPiece(board, r, c) {
+      const piece = board[r][c];
+      if (!piece) return [];
+
+      const moves = [];
+      const color = piece.color;
+      const enemy = color === "w" ? "b" : "w";
+
+      if (piece.type === "p") {
+        const dir = color === "w" ? -1 : 1;
+        const startRow = color === "w" ? 6 : 1;
+
+        if (inBounds(r + dir, c) && !board[r + dir][c]) {
+          moves.push({ toR: r + dir, toC: c });
+          if (r === startRow && !board[r + dir * 2][c]) {
+            moves.push({ toR: r + dir * 2, toC: c });
+          }
+        }
+
+        for (const dc of [-1, 1]) {
+          const nr = r + dir;
+          const nc = c + dc;
+          if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color === enemy) {
+            moves.push({ toR: nr, toC: nc });
+          }
+        }
+      }
+
+      if (piece.type === "n") {
+        const jumps = [
+          [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+          [1, -2], [1, 2], [2, -1], [2, 1]
+        ];
+        for (const [dr, dc] of jumps) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].color === enemy)) {
+            moves.push({ toR: nr, toC: nc });
+          }
+        }
+      }
+
+      if (piece.type === "b" || piece.type === "r" || piece.type === "q") {
+        const dirs = [];
+        if (piece.type === "b" || piece.type === "q") {
+          dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+        }
+        if (piece.type === "r" || piece.type === "q") {
+          dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+        }
+
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr;
+          let nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!board[nr][nc]) {
+              moves.push({ toR: nr, toC: nc });
+            } else {
+              if (board[nr][nc].color === enemy) {
+                moves.push({ toR: nr, toC: nc });
+              }
+              break;
+            }
+            nr += dr;
+            nc += dc;
+          }
+        }
+      }
+
+      if (piece.type === "k") {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].color === enemy)) {
+              moves.push({ toR: nr, toC: nc });
+            }
+          }
+        }
+
+        const homeRow = color === "w" ? 7 : 0;
+        if (!piece.moved && r === homeRow && c === 4 && !isInCheck(board, color)) {
+          const rookShort = board[homeRow][7];
+          if (
+            rookShort &&
+            rookShort.type === "r" &&
+            rookShort.color === color &&
+            !rookShort.moved &&
+            !board[homeRow][5] &&
+            !board[homeRow][6] &&
+            !isSquareAttacked(board, homeRow, 5, enemy) &&
+            !isSquareAttacked(board, homeRow, 6, enemy)
+          ) {
+            moves.push({ toR: homeRow, toC: 6, castle: "short" });
+          }
+
+          const rookLong = board[homeRow][0];
+          if (
+            rookLong &&
+            rookLong.type === "r" &&
+            rookLong.color === color &&
+            !rookLong.moved &&
+            !board[homeRow][1] &&
+            !board[homeRow][2] &&
+            !board[homeRow][3] &&
+            !isSquareAttacked(board, homeRow, 2, enemy) &&
+            !isSquareAttacked(board, homeRow, 3, enemy)
+          ) {
+            moves.push({ toR: homeRow, toC: 2, castle: "long" });
+          }
+        }
+      }
+
+      return moves;
+    }
+
+    function applyMoveOnBoard(board, fromR, fromC, move) {
+      const next = cloneBoard(board);
+      const piece = next[fromR][fromC];
+      const captured = next[move.toR][move.toC];
+
+      next[move.toR][move.toC] = { ...piece, moved: true };
+      next[fromR][fromC] = null;
+
+      if (move.castle === "short") {
+        next[fromR][5] = { ...next[fromR][7], moved: true };
+        next[fromR][7] = null;
+      } else if (move.castle === "long") {
+        next[fromR][3] = { ...next[fromR][0], moved: true };
+        next[fromR][0] = null;
+      }
+
+      if (piece.type === "p" && (move.toR === 0 || move.toR === 7)) {
+        next[move.toR][move.toC].type = "q";
+      }
+
+      return { next, captured };
+    }
+
+    function getLegalMovesForPiece(board, r, c) {
+      const piece = board[r][c];
+      if (!piece) return [];
+      const pseudo = getPseudoMovesForPiece(board, r, c);
+      return pseudo.filter(move => {
+        const { next } = applyMoveOnBoard(board, r, c, move);
+        return !isInCheck(next, piece.color);
+      });
+    }
+
+    function getAllLegalMoves(board, color) {
+      const all = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] && board[r][c].color === color) {
+            const moves = getLegalMovesForPiece(board, r, c);
+            for (const m of moves) {
+              all.push({ fromR: r, fromC: c, ...m });
+            }
+          }
+        }
+      }
+      return all;
+    }
+
+    function openResultModal(isWin) {
+      const cfg = getLevelConfig();
+      const modal = document.getElementById("resultModal");
+      const card = document.getElementById("resultCard");
+      const title = document.getElementById("resultTitle");
+      const subtitle = document.getElementById("resultSubtitle");
+      const photo = document.getElementById("resultPhoto");
+      const fallback = document.getElementById("photoFallback");
+      const pill = document.getElementById("rewardPill");
+      const nextBtn = document.getElementById("nextOrRetryBtn");
+
+      card.className = `modal-card ${isWin ? "win" : "lose"}`;
+
+      if (isWin) {
+        saveCoins(cfg.reward);
+        title.textContent = "¡VICTORIA!";
+        subtitle.textContent = cfg.loseText;
+        pill.textContent = `+${cfg.reward} monedas`;
+        photo.src = WIN_PHOTO_FILE;
+        fallback.textContent = `Asegúrate de que "${WIN_PHOTO_FILE}" esté junto a index.html`;
+
+        if (currentLevel < TOTAL_LEVELS) {
+          nextBtn.textContent = `Ir al Nivel ${currentLevel + 1}`;
+          nextBtn.className = "action-btn success";
+          nextBtn.onclick = () => {
+            modal.classList.remove("show");
+            selectLevel(currentLevel + 1);
+          };
+        } else {
+          nextBtn.textContent = "¡Completaste los 300 niveles!";
+          nextBtn.className = "action-btn success";
+          nextBtn.onclick = () => {
+            modal.classList.remove("show");
+            selectLevel(1);
+          };
+        }
+      } else {
+        const consolation = 5;
+        saveCoins(consolation);
+        title.textContent = "¡DERROTA!";
+        subtitle.textContent = cfg.winText;
+        pill.textContent = `+${consolation} monedas de ánimo`;
+        photo.src = LOSE_PHOTO_FILE;
+        fallback.textContent = `Asegúrate de que "${LOSE_PHOTO_FILE}" esté junto a index.html`;
+
+        nextBtn.textContent = "Reintentar Nivel";
+        nextBtn.className = "action-btn";
+        nextBtn.onclick = () => {
+          modal.classList.remove("show");
+          restartGame();
+        };
+      }
+
+      fallback.style.display = "none";
+      photo.style.display = "block";
+      photo.onerror = () => {
+        photo.style.display = "none";
+        fallback.style.display = "block";
+      };
+
+      modal.classList.add("show");
+    }
+
+    function executeMove(fromR, fromC, move) {
+      const cfg = getLevelConfig();
+      const movingPiece = state.board[fromR][fromC];
+      const { next, captured } = applyMoveOnBoard(state.board, fromR, fromC, move);
+
+      state.board = next;
+      state.lastMove = { fromR, fromC, toR: move.toR, toC: move.toC };
+      state.selected = null;
+      state.legalMoves = [];
+
+      const nextTurn = state.turn === "w" ? "b" : "w";
+      state.turn = nextTurn;
+
+      const nextMoves = getAllLegalMoves(state.board, nextTurn);
+      const inCheck = isInCheck(state.board, nextTurn);
+
+      if (nextMoves.length === 0) {
+        state.gameOver = true;
+        render();
+        if (inCheck) {
+          if (nextTurn === "b") {
+            document.getElementById("statusText").textContent = "¡Jaque mate! Ganaste";
+            setRivalMood("😮", cfg.lostLines[0]);
+            openResultModal(true);
+          } else {
+            document.getElementById("statusText").textContent = `¡Jaque mate! Ganó ${cfg.name}`;
+            setRivalMood("😎", cfg.captureLines[0]);
+            openResultModal(false);
+          }
+        } else {
+          document.getElementById("statusText").textContent = "Tablas (Ahogado)";
+          setRivalMood("🤔", '"¡Empate! ¿Jugamos otra?"');
+        }
+        return;
+      }
+
+      if (movingPiece.color === "w") {
+        if (inCheck) {
+          document.getElementById("statusText").textContent = "¡Jaque! Pensando...";
+          setRivalMood("😱", pickRandom(cfg.checkLines));
+        } else if (captured) {
+          document.getElementById("statusText").textContent = "Pensando...";
+          setRivalMood("😢", pickRandom(cfg.lostLines));
+        } else {
+          document.getElementById("statusText").textContent = "Pensando...";
+          setRivalMood(cfg.avatar, '"¡Mmm... déjame ver qué muevo!"');
+        }
+        render();
+        scheduleAiMove();
+      } else {
+        if (inCheck) {
+          document.getElementById("statusText").textContent = "¡Jaque! Tu turno";
+          setRivalMood("😜", pickRandom(cfg.checkLines));
+        } else if (captured) {
+          document.getElementById("statusText").textContent = "Tu turno (Blancas)";
+          setRivalMood("😋", pickRandom(cfg.captureLines));
+        } else {
+          document.getElementById("statusText").textContent = "Tu turno (Blancas)";
+          setRivalMood(cfg.avatar, pickRandom(cfg.moveLines));
+        }
+        render();
+      }
+    }
+
+    function scheduleAiMove() {
+      const cfg = getLevelConfig();
+      clearTimeout(aiTimeout);
+      aiTimeout = setTimeout(() => {
+        if (state.gameOver || state.turn !== "b") return;
+        const moves = getAllLegalMoves(state.board, "b");
+        if (moves.length === 0) return;
+
+        let chosen = null;
+        const captures = moves.filter(m => state.board[m.toR][m.toC] !== null);
+
+        if (cfg.smartness >= 2 && captures.length > 0) {
+          captures.sort(
+            (a, b) => PIECE_VALUES[state.board[b.toR][b.toC].type] - PIECE_VALUES[state.board[a.toR][a.toC].type]
+          );
+          chosen = captures[0];
+        } else if (cfg.smartness >= 1 && captures.length > 0 && Math.random() < 0.65) {
+          captures.sort(
+            (a, b) => PIECE_VALUES[state.board[b.toR][b.toC].type] - PIECE_VALUES[state.board[a.toR][a.toC].type]
+          );
+          chosen = captures[0];
+        } else if (captures.length > 0 && Math.random() < cfg.captureChance) {
+          chosen = pickRandom(captures);
+        } else {
+          chosen = pickRandom(moves);
+        }
+
+        executeMove(chosen.fromR, chosen.fromC, chosen);
+      }, 550);
+    }
+
+    function handleSquareClick(r, c) {
+      if (state.gameOver || state.turn !== "w") return;
+
+      if (state.selected) {
+        const matchedMove = state.legalMoves.find(m => m.toR === r && m.toC === c);
+        if (matchedMove) {
+          executeMove(state.selected.r, state.selected.c, matchedMove);
+          return;
+        }
+      }
+
+      const piece = state.board[r][c];
+      if (piece && piece.color === "w") {
+        if (state.selected && state.selected.r === r && state.selected.c === c) {
+          state.selected = null;
+          state.legalMoves = [];
+        } else {
+          state.selected = { r, c };
+          state.legalMoves = getLegalMovesForPiece(state.board, r, c);
+        }
+        render();
+      } else {
+        state.selected = null;
+        state.legalMoves = [];
+        render();
+      }
+    }
+
+    function render() {
+      const boardEl = document.getElementById("board");
+      boardEl.innerHTML = "";
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("div");
+          const isLight = (r + c) % 2 === 0;
+          sq.className = `square ${isLight ? "light" : "dark"}`;
+
+          if (state.selected && state.selected.r === r && state.selected.c === c) {
+            sq.classList.add("selected");
+          }
+
+          if (
+            state.lastMove &&
+            ((state.lastMove.fromR === r && state.lastMove.fromC === c) ||
+             (state.lastMove.toR === r && state.lastMove.toC === c))
+          ) {
+            sq.classList.add("last-move");
+          }
+
+          const moveObj = state.legalMoves.find(m => m.toR === r && m.toC === c);
+          if (moveObj) {
+            if (state.board[r][c]) {
+              sq.classList.add("capture-ring");
+            } else {
+              sq.classList.add("move-dot");
+            }
+          }
+
+          const piece = state.board[r][c];
+          if (piece) {
+            const span = document.createElement("span");
+            span.textContent = GLYPHS[piece.color][piece.type];
+            span.className = piece.color === "w" ? "piece-white" : "piece-black";
+            sq.appendChild(span);
+          }
+
+          sq.addEventListener("click", () => handleSquareClick(r, c));
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    function restartGame() {
+      const cfg = getLevelConfig();
+      clearTimeout(aiTimeout);
+      state = createInitialState();
+      document.getElementById("resultModal").classList.remove("show");
+      document.getElementById("statusText").textContent = "Tu turno (Blancas)";
+      setRivalMood(cfg.avatar, cfg.startLine);
+      render();
+    }
+
+    document.getElementById("restartBtn").addEventListener("click", restartGame);
+    document.getElementById("closeResultBtn").addEventListener("click", () => {
+      document.getElementById("resultModal").classList.remove("show");
+    });
+
+    document.getElementById("skinsBtn").addEventListener("click", () => {
+      renderSkinsList();
+      document.getElementById("skinsModal").classList.add("show");
+    });
+    document.getElementById("closeSkinsBtn").addEventListener("click", () => {
+      document.getElementById("skinsModal").classList.remove("show");
+    });
+
+    document.getElementById("prevLevelBtn").addEventListener("click", () => selectLevel(currentLevel - 1));
+    document.getElementById("nextLevelBtn").addEventListener("click", () => selectLevel(currentLevel + 1));
+    document.getElementById("goLevelBtn").addEventListener("click", () => {
+      selectLevel(document.getElementById("levelInput").value);
+    });
+
+    document.getElementById("coinsCount").textContent = coins;
+    applyCamouflage(equippedSkin);
+    selectLevel(currentLevel);
+  </script>
+</body>
+</html>
